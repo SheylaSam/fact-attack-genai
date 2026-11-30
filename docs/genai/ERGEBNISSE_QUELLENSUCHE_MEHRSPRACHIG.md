@@ -100,6 +100,27 @@ gleich. Alle Zahlen stehen in den Ergebnisdateien.
 - **Eine frühere Tabelle im Chat** enthielt Zeilen über alle OST-Behauptungen. Diese schliessen Behauptungen aus dem
   Training ein und überschätzen den Gewinn. Massgeblich sind nur OST-Testtage, Holdout und Dev.
 
+## Wächter für BM25 (DE/FR/IT)
+
+Skript `scripts/calibrate_guard_multilingual.py`, Ergebnis `results/genai/agent_guard_calibration_lexical.json`. Suche
+wie in der App (Stichwortindex, Sprache der Behauptung), Vorlagen sprachunabhängig verglichen. Kontrollteil: 315
+Behauptungen mit bekannter Vorlage (OST-Testtage und Holdout in DE/FR/IT), 5 mehrdeutige, 8 ohne Abstimmung (DE).
+
+| Abstand / Trefferanteil | Urteil auf falscher Vorlage | Rückfragen | davon unnötig | Mehrdeutige verpasst |
+|---|---|---|---|---|
+| 0.25 / 0.4 (bisher) | 14 | 113 (36 %) | 30 | 2 von 5 |
+| **0.3 / 0.2 (übernommen)** | **4** | 136 (43 %) | 43 | 1 von 5 |
+| 0.3 / 0.0 | 2 | 140 (44 %) | 45 | 1 von 5 |
+
+- Die Schwelle tauscht Rückfragen gegen falsche Sicherheit, wie beim Vektorindex. Das Team will, dass der Agent
+  nachfragt, statt zu raten: Die Person kennt das aktuelle Büchlein. Deshalb 0.3 / 0.2; der Trefferanteil hält
+  zufällige Nebenvorlagen meist aus den Optionen.
+- Bei französischen Holdout-Behauptungen fragt der Agent in mehr als der Hälfte der Fälle zurück.
+- «Keine Vorlage» lässt sich über den Score nicht erkennen: Die beste Vorlage hat bei BM25 immer 1.0.
+- Zusätzliche Stoppwörter für FR/IT wurden getestet und verworfen: Trefferquote unverändert, beim Wächter
+  insgesamt schlechter.
+- Die 5 mehrdeutigen Fälle des Kontrollteils stammen aus dem eigenen Kalibrierungssatz und sind nur teilweise geprüft.
+
 ## Grenzen
 
 - Nur die Vorlagensuche ist gemessen, nicht das Urteil. Die meisten Fehlurteile der Stufe 5 (Klasse G) lagen auf der
@@ -107,8 +128,8 @@ gleich. Alle Zahlen stehen in den Ergebnisdateien.
 - Fast nur Behauptungen im OST-Stil. Frei formuliert sind nur die 30 deutschen Dev-Fälle; für FR und IT fehlen
   frei formulierte Behauptungen.
 - Holdout mit 20 Fällen je Sprache: ein Fall entspricht 5 Punkten.
-- Die Wächter-Schwellen sind noch auf deutsche Behauptungen kalibriert (e5: 0.01, BM25: 0.25). Für FR/IT und für
-  bge-m3 sind sie nicht kalibriert.
+- Die Wächter-Schwelle des Vektorindex (e5: 0.01) ist nur auf deutsche Behauptungen kalibriert, für bge-m3 gar nicht.
+  Die Schwelle von BM25 ist für DE/FR/IT kalibriert (siehe oben).
 - Die Web-App wurde von Hand mit französischen Behauptungen geprüft; ein Lauf mit Apertus über ein Testset fehlt.
 
 ## Nachvollziehen
@@ -121,7 +142,8 @@ gleich. Alle Zahlen stehen in den Ergebnisdateien.
 
 ## Nächste Schritte
 
-1. Wächter für BM25 in DE/FR/IT neu kalibrieren (offline, ohne Apertus).
+1. Wortzerlegung von BM25 verbessern (Stemmer je Sprache, Zerlegung deutscher Komposita) und mit dem Benchmark
+   messen.
 2. Neues Testset mit echten, frei formulierten Behauptungen in DE/FR/IT.
 3. Endlauf des Agenten mit Apertus: BM25 gegen trainiertes bge-m3, gemessen an den Urteilen (Macro-F1),
    Rückfragen und Anfragen.

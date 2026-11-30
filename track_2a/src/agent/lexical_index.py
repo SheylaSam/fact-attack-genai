@@ -22,9 +22,11 @@ from src.text_utils import split_passages
 
 # The guard's thresholds for this index (the settings' values are calibrated on cosine scores, where a gap of 0.01 is
 # a near tie; on these scores the same vote in two booklets, e.g. the E-ID law of 2021 and 2025, lies 0.04 apart).
-# A vote is "close" within 0.25 of rank 1 and with at least 40 % of its hits: then the agent asks which one is meant.
-# A stray vote with a few chunk hits (CO2 law for an E-ID claim: 3 of 11 hits) is not offered.
-GUARD_THRESHOLDS = Thresholds(score_margin=0.25, min_hits_ratio=0.4, none_below=None)
+# A vote is "close" within 0.3 of rank 1 and with at least 20 % of its hits: then the agent asks which one is meant.
+# Calibrated for claims in DE, FR and IT (scripts/calibrate_guard_multilingual.py, 30.11.2026; check part, 315 claims
+# with a known vote): verdicts on a wrong vote 14 -> 4, questions 36 % -> 43 %, compared with the earlier 0.25 / 0.4.
+# The team wants the agent to ask rather than guess; the hits ratio still keeps most stray votes out of the options.
+GUARD_THRESHOLDS = Thresholds(score_margin=0.3, min_hits_ratio=0.2, none_below=None)
 STEM_CHARS = 6  # a cheap stemmer: "Zivildienstgesetzes" and "Zivildienstgesetz" share "zivild"
 _STOPWORDS = frozenset("""
 aber alle allem allen aller alles als also am an ander andere anderen auch auf aus bei beim bin bis bist da damit
