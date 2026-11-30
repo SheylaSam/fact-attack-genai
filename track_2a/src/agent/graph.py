@@ -90,9 +90,9 @@ MISMATCH_REASON = ("Die Behauptung passt am besten zur Vorlage «{top}», die Ak
 DISCARDED_REASON = ("Die Prüfung ergab «{verdict}», aber kein Zitat steht so im PDF-Text der angegebenen Seite. "
                     "Ohne prüfbaren Beleg gilt die Behauptung als im Dokument nicht belegt.")
 TECHNICAL_REASON = "Die Prüfung wurde wegen eines technischen Fehlers abgebrochen; es gibt kein Urteil."
-LANGUAGE_REASON = ("Die Behauptung ist nicht auf Deutsch (Sprache: {language}). Die Suche über alle Vorlagen gibt es "
-                   "bisher nur für deutsche Büchlein. Bitte die Quelle selbst wählen; mit vorgegebener Quelle wird "
-                   "die Behauptung in jeder Sprache geprüft.")
+LANGUAGE_REASON = ("Für die Sprache der Behauptung ({language}) gibt es keine Suche über alle Vorlagen; gesucht wird "
+                   "auf Deutsch, Französisch und Italienisch. Bitte die Quelle selbst wählen; mit vorgegebener Quelle "
+                   "wird die Behauptung in jeder Sprache geprüft.")
 NO_RESULT = "Der Lauf endete ohne Ergebnis."
 NACHSUCHE_PROMPT = ("Ergebnis der Prüfung: im Dokument nicht belegt, kein Beleg gefunden. Nachsuche: Du hast genau "
                     "einen weiteren Suchschritt. Rufe suche_passagen_vektor für die Vorlage {vote_id} mit einer anders "

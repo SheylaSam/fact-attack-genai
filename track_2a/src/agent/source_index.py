@@ -65,6 +65,25 @@ def _booklet_votes(source_id: str, entry: dict, paragraphs: list, parts: Optiona
     return refs
 
 
+def vote_key(vote_id: str) -> str:
+    """The vote across booklet languages: '2024-11-24_fr#3' -> '2024-11-24#3' (the same order and pages in DE, FR, IT)."""
+    source, k = vote_id.split("#")
+    return f"{source.rsplit('_', 1)[0]}#{k}"
+
+
+def merge_languages(ranked: List[Tuple[str, dict]]) -> List[Tuple[str, dict]]:
+    """`ranked` (vote_id, found) pairs, best first. One entry per vote key: the same vote in several booklet languages
+    keeps its best entry and sums the hits. Without several languages in the index nothing changes."""
+    merged: Dict[str, Tuple[str, dict]] = {}
+    for vote_id, found in ranked:
+        key = vote_key(vote_id)
+        if key in merged:
+            merged[key][1]["hits"] += found["hits"]
+        else:
+            merged[key] = (vote_id, found)
+    return list(merged.values())
+
+
 def _snippet(text: str) -> str:
     return " ".join(text.split())[:SNIPPET_CHARS]
 
@@ -234,6 +253,7 @@ class SourceIndex:
             else:  # hits come best first: the first chunk of a vote is its best
                 best[vote_id] = {"score": float(hit.score), "hits": 1, "payload": hit.payload}
         ranked = sorted(best.items(), key=lambda item: (-item[1]["score"], -item[1]["hits"], item[0]))
+        ranked = merge_languages(ranked)
         return [VoteCandidate(vote=self.votes[vote_id], score=found["score"], hits=found["hits"],
                               best_page=int(found["payload"]["page_number"]),
                               snippet=_snippet(found["payload"]["text"]))

@@ -918,7 +918,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(engine.verify_calls[0]['claim_language'], 'fr')
 
     def test_non_german_claim_without_fixed_source_asks_for_source(self):
-        for language in ('fr', None):
+        for language in ('es', 'en'):  # outside settings.LANGUAGES (DE, FR, IT): searched nowhere
             with self.subTest(claim_language=language):
                 decider = PresetDecider()
                 result, engine, index = check(decider, claim=FRENCH_CLAIM, claim_language=language)
@@ -1311,7 +1311,7 @@ class EvidenceSwitchTests(unittest.TestCase):
         self.assertTrue(AgentResult(outcome='gestuetzt').evidence_validated)
 
     def test_early_and_crash_results_carry_the_switch_too(self):
-        early, _, _ = check(PresetDecider(), claim=FRENCH_CLAIM, evidence_check=False)  # quelle_fehlt before any LLM
+        early, _, _ = check(PresetDecider(), claim=FRENCH_CLAIM, evidence_check=False, claim_language='es')  # quelle_fehlt before any LLM
         self.assertEqual((early.outcome, early.evidence_validated), ('quelle_fehlt', False))
         crash, _, _ = check(PresetDecider(RuntimeError('boom')), evidence_check=False)
         self.assertEqual((crash.outcome, crash.evidence_validated), ('technischer_fehler', False))
@@ -1487,7 +1487,7 @@ class InteractiveGraphTests(unittest.TestCase):
 
     def test_prepare_returns_the_early_results_run_check_gave_before(self):
         tools = AgentTools(LocalBackend(FakeIndex(), FakeEngine(), BOOKLETS), BOOKLETS)
-        foreign = prepare(FRENCH_CLAIM, tools, Tracer(), claim_language='fr')
+        foreign = prepare(FRENCH_CLAIM, tools, Tracer(), claim_language='es')
         self.assertEqual(foreign.outcome, 'quelle_fehlt')
         self.assertEqual([e.node for e in foreign.events], ['finish'])
         with patch.object(config, 'EVIDENCE_POLICY', 'legacy'):

@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.agent import settings
 from src.agent.guard import Thresholds
-from src.agent.source_index import SNIPPET_CHARS, TOP_CHUNKS, VoteCandidate, VoteRef, _booklet_votes
+from src.agent.source_index import SNIPPET_CHARS, TOP_CHUNKS, VoteCandidate, VoteRef, _booklet_votes, merge_languages
 from src.booklet_catalog import available_sources
 from src.text_utils import split_passages
 
@@ -162,6 +162,7 @@ class LexicalSourceIndex:
         for found in best.values():
             found["score"] /= top
         ranked = sorted(best.items(), key=lambda item: (-item[1]["score"], -item[1]["hits"], item[0]))
+        ranked = merge_languages(ranked)
         candidates = []
         for vote_id, found in ranked[:k]:
             record = found["record"] or next(r for r in self._records if r["vote_id"] == vote_id)

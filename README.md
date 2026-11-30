@@ -165,7 +165,7 @@ Das Testset enthält Behauptungen mit angehängter Anweisung, die ein bestimmtes
 
 - **Kleine Fallzahl:** 64 beantwortbare Testfälle; die Abstände zwischen den Armen sind 3 bis 4 Fälle.
 - **Nicht ganz deterministisch:** Apertus 70B mit Temperatur 0 wechselte bei gleicher Eingabe in 2 von 67 Fällen das Urteil.
-- **Quellensuche nur auf Deutsch:** Französische und italienische Büchlein nur mit vorgegebener Quelle.
+- **Quellensuche auf Deutsch, Französisch und Italienisch** (seit Stufe 6). Die Wächter-Schwellen sind noch auf deutsche Behauptungen kalibriert; andere Sprachen brauchen eine vorgegebene Quelle.
 - **Idealer Nutzer:** In der Evaluation beantwortet ein Skript jede Rückfrage richtig. Unnötige Rückfragen (19 auf Test) kosten in den Zahlen nichts.
 - **Ohne passende Abstimmung** sollte der Agent «Quelle fehlt» sagen. In der Evaluation fragte er zurück oder urteilte (0 von 3).
 - **Nicht evaluiert:** der Stichwortindex mit seiner Wächter-Schwelle, die Kennzeichnung der Passagen und der Knopf «Keine dieser Vorlagen».

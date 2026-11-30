@@ -13,7 +13,9 @@ MAX_PASSAGES = 10  # passages that go into the evidence check
 MAX_CLAIM_CHARS = 1000  # the claim is data, never part of the system prompt
 LLM_TIMEOUT_S: float = 180.0  # read/write limit of one agent LLM request; connecting is capped at 10 s (decider.py)
 LLM_MAX_TOKENS: int = 1024  # output cap of one agent LLM answer (thinking included); a cut-off thinking is no action
-LANGUAGES = ("de",)
+# Claim and booklet languages of the source search. A claim in one of them is searched in the booklets of all of them and
+# its votes are merged across languages (source_index.merge_languages). Before stage 6 this was ("de",).
+LANGUAGES = ("de", "fr", "it")
 # The answer to a vote question that none of its options fits (the app's "Keine dieser Vorlagen" button). Never a
 # vote id: those are "<source_id>#<k>".
 NO_VOTE_ANSWER = "keine"
