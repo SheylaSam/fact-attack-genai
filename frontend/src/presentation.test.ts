@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  detectLanguage,
   evidenceStance,
   readableReasoning,
   resultView,
@@ -117,5 +118,26 @@ describe("Evidence passages", () => {
     expect(evidenceStance({ page: 1, quote: "x" }, positive).label).toBe(
       "Belegt",
     );
+  });
+});
+
+describe("Claim language", () => {
+  it("recognizes German, French and Italian claims", () => {
+    expect(
+      detectLanguage("Der Bundesrat empfiehlt, die Vorlage anzunehmen."),
+    ).toBe("de");
+    expect(
+      detectLanguage("Le Conseil fédéral recommande de rejeter l’initiative."),
+    ).toBe("fr");
+    expect(
+      detectLanguage(
+        "Il Consiglio federale raccomanda di respingere l’iniziativa.",
+      ),
+    ).toBe("it");
+  });
+
+  it("gives no language while the text has no hint", () => {
+    expect(detectLanguage("")).toBeNull();
+    expect(detectLanguage("AHV 2026")).toBeNull();
   });
 });

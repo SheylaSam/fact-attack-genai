@@ -173,3 +173,72 @@ export function splitFocus(
     after: quote.slice(start + focus.length),
   };
 }
+
+export type ClaimLanguage = "de" | "fr" | "it";
+
+// The same function words as the backend's guess_language (track_2a/src/text_utils.py), so both decide alike.
+const LANGUAGE_HINTS: Record<ClaimLanguage, Set<string>> = {
+  de: new Set([
+    "der",
+    "die",
+    "das",
+    "und",
+    "nicht",
+    "ist",
+    "wird",
+    "dass",
+    "mit",
+    "für",
+    "den",
+    "eine",
+    "laut",
+    "bundesrat",
+  ]),
+  fr: new Set([
+    "le",
+    "la",
+    "les",
+    "des",
+    "et",
+    "est",
+    "que",
+    "une",
+    "pour",
+    "dans",
+    "du",
+    "selon",
+    "conseil",
+    "fédéral",
+  ]),
+  it: new Set([
+    "il",
+    "lo",
+    "gli",
+    "della",
+    "che",
+    "è",
+    "per",
+    "una",
+    "del",
+    "non",
+    "secondo",
+    "consiglio",
+    "federale",
+    "di",
+  ]),
+};
+
+/** The claim's language from its function words, or null while the text gives no hint (empty, a few words). */
+export function detectLanguage(text: string): ClaimLanguage | null {
+  const words = text.toLowerCase().match(/[a-zàâçéèêëîïôûùüäö]+/g) ?? [];
+  let best: ClaimLanguage | null = null;
+  let bestScore = 0;
+  for (const language of ["de", "fr", "it"] as ClaimLanguage[]) {
+    const score = words.filter((w) => LANGUAGE_HINTS[language].has(w)).length;
+    if (score > bestScore) {
+      best = language;
+      bestScore = score;
+    }
+  }
+  return best;
+}

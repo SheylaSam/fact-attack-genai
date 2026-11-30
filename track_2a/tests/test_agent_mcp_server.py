@@ -119,7 +119,7 @@ class McpServerOverStdioTests(unittest.TestCase):
         self.assertEqual([t.name for t in tools], list(SEARCH_TOOLS))
         self.assertEqual({t.name: t.description for t in tools}, {n: _TOOLS[n][1] for n in SEARCH_TOOLS})
         self.assertEqual(set(by_name['suche_passagen'].inputSchema['properties']), {'vorlage_id', 'behauptung'})
-        self.assertEqual(set(by_name['suche_vorlagen'].inputSchema['properties']), {'anfrage'})
+        self.assertEqual(set(by_name['suche_vorlagen'].inputSchema['properties']), {'anfrage', 'sprache'})  # sprache: injected
         self.assertEqual(set(by_name['suche_passagen_vektor'].inputSchema['properties']), {'vorlage_id', 'anfrage'})
         model = _TOOLS['suche_passagen'][0]
         self.assertEqual(by_name['suche_passagen'].inputSchema['properties']['vorlage_id']['description'],

@@ -778,6 +778,7 @@ def prepare(claim: str, tools: AgentTools, tracer: Tracer, claim_language: Optio
         tracer.emit(step=0, node="finish", tool="quelle_fehlt", args={"sprache": language},
                     summary=f"Ergebnis: quelle_fehlt, Sprache {language} ohne vorgegebene Quelle")
         return AgentResult(outcome="quelle_fehlt", reasoning=reasoning, events=tracer.events[first_event:])
+    tools.language = language  # fixed before any search: votes are searched in the booklets of this language
     fixed_vote = tools.check_vote_id(tools.fixed_vote_id) if tools.fixed_vote_id is not None else None
     last = usable_last_vote(tools, last_vote)
     content = claim

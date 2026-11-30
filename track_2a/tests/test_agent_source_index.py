@@ -237,6 +237,14 @@ class SourceIndexTests(unittest.TestCase):
         both = self.build(languages=('de', 'fr'))
         self.assertIn('2024-11-24_fr#1', both.votes)
 
+    def test_language_limits_the_vote_search_to_its_booklets(self):
+        both = self.build(languages=('de', 'fr'))
+        for language in ('de', 'fr'):
+            found = both.search_votes('Untermiete Mietrecht', k=10, language=language)
+            self.assertTrue(found)
+            self.assertEqual({c.vote.language for c in found}, {language})
+        self.assertEqual(both.search_votes('Untermiete', k=5, language='it'), [])  # no Italian booklet indexed
+
     def test_persistent_index_is_reused(self):
         index_dir = self.root / 'index'
         first = self.build(index_dir=index_dir)

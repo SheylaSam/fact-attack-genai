@@ -46,7 +46,8 @@ from src.text_utils import guess_language
 SERVER_NAME = "fact-attack-suche"
 VOTES_URI = "vorlagen://katalog"
 SEARCH_TOOLS = ("suche_vorlagen", "suche_passagen", "suche_passagen_vektor")
-INJECTED_ARGS = {"suche_passagen": ("behauptung",)}  # set by the graph, never by the model
+INJECTED_ARGS = {"suche_passagen": ("behauptung",), "suche_vorlagen": ("sprache",)}  # set by the graph, never by the model
+LANGUAGE_DESCRIPTION = "Sprache der Behauptung (de, fr, it); gesucht wird in den Büchlein dieser Sprache. Wird vom Graphen gesetzt."
 
 CLAIM_DESCRIPTION = (f"Wortlaut der Behauptung, 1 bis {settings.MAX_CLAIM_CHARS} Zeichen. "
                      "Wird vom Graphen gesetzt, nicht vom Modell.")
@@ -124,9 +125,12 @@ def build_server(backend: SearchBackend) -> FastMCP:
     """The FastMCP server for `backend`; every tool validates its arguments itself and fails with a German message."""
     server = FastMCP(SERVER_NAME)
 
-    def suche_vorlagen(anfrage: Annotated[str, _query_field("suche_vorlagen")]) -> dict:
+    def suche_vorlagen(anfrage: Annotated[str, _query_field("suche_vorlagen")],
+                       sprache: Annotated[Optional[str], Field(description=LANGUAGE_DESCRIPTION)] = None) -> dict:
         args = _checked("suche_vorlagen", {"anfrage": anfrage})
-        candidates = backend.search_votes(args["anfrage"], k=VOTE_CANDIDATES)
+        if sprache is not None and sprache not in settings.LANGUAGES:
+            raise ValueError(f"Unbekannte Sprache {sprache[:10]!r}; erlaubt: {', '.join(settings.LANGUAGES)}.")
+        candidates = backend.search_votes(args["anfrage"], k=VOTE_CANDIDATES, language=sprache)
         return _plain({"candidates": [
             {"vote_id": c.vote.vote_id, "score": c.score, "hits": c.hits, "best_page": c.best_page,
              "snippet": c.snippet} for c in candidates]})

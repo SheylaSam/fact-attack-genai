@@ -103,7 +103,7 @@ class Store:
 class CheckInput(BaseModel):
     claim: str = Field(min_length=1, max_length=settings.MAX_CLAIM_CHARS)
     source_id: str | None = Field(default=None, max_length=100)
-    language: Literal['de', 'fr', 'it'] = 'de'
+    language: Literal['de', 'fr', 'it'] | None = None  # None: recognized from the claim, never a silent 'de'
     mode: Literal['live', 'demo'] = 'live'
     max_requests: int = Field(default=settings.MAX_REQUESTS, ge=1, le=settings.MAX_REQUESTS)
 
@@ -138,7 +138,9 @@ class Manager:
                 raise HTTPException(429, 'Es laufen bereits zwei Prüfungen. Bitte kurz warten.')
             if sum(j['status'] == 'waiting' for j in self.store.all()) >= 20:
                 raise HTTPException(429, 'Bitte zuerst offene Rückfragen beantworten oder Prüfungen abbrechen.')
+            from src.text_utils import guess_language
             job = {**values.model_dump(), 'claim': claim, 'id': uuid4().hex, 'created_at': now(),
+                   'language': values.language or guess_language(claim),
                    'source_language': (known_sources.get(values.source_id) or {}).get('language'),
                    'status': 'running', 'events': [], 'result': None, 'pending': None, 'error': None,
                    'requests_used': 0, 'elapsed_ms': 0}

@@ -224,8 +224,9 @@ class SourceIndex:
             self.client.upsert(COLLECTION, points=points, wait=True)
         self._has_chunks = point_id > 0
 
-    def _search(self, query: str, limit: int, vote_id: Optional[str] = None):
-        """Hits best first (ties: first indexed first); the cosine score is `hit.score`."""
+    def _search(self, query: str, limit: int, vote_id: Optional[str] = None, language: Optional[str] = None):
+        """Hits best first (ties: first indexed first); the cosine score is `hit.score`. With `language` only the
+        chunks of that language's booklets."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Query must be non-empty text")
         if limit <= 0:
@@ -235,18 +236,26 @@ class SourceIndex:
         vectors = self.encoder.encode([query], query=True)
         VectorRetriever._validate_vectors(vectors, 1)
         models = self._models
-        only_vote = None if vote_id is None else models.Filter(must=[
-            models.FieldCondition(key="vote_id", match=models.MatchValue(value=vote_id))])
+        conditions = []
+        if vote_id is not None:
+            conditions.append(models.FieldCondition(key="vote_id", match=models.MatchValue(value=vote_id)))
+        if language is not None:
+            sources = sorted({v.source_id for v in self.votes.values() if v.language == language})
+            if not sources:
+                return []
+            conditions.append(models.FieldCondition(key="source_id", match=models.MatchAny(any=sources)))
+        only_vote = models.Filter(must=conditions) if conditions else None
         hits = self.client.query_points(COLLECTION, query=vectors[0], query_filter=only_vote, limit=limit,
                                         with_payload=True).points
         return sorted(hits, key=lambda hit: (-float(hit.score), int(hit.id)))
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]:
-        """The top-50 chunks of the query, aggregated per vote: score = best chunk, hits = chunk count."""
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]:
+        """The top-50 chunks of the query, aggregated per vote: score = best chunk, hits = chunk count. With `language`
+        only the booklets in that language (the claim's language)."""
         if k <= 0:
             raise ValueError("k must be positive")
         best: Dict[str, dict] = {}
-        for hit in self._search(query, TOP_CHUNKS):
+        for hit in self._search(query, TOP_CHUNKS, language=language):
             vote_id = hit.payload["vote_id"]
             if vote_id in best:
                 best[vote_id]["hits"] += 1

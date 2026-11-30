@@ -94,9 +94,11 @@ class FakeIndex:
         self.error = error
         self.error_for = error_for  # fail only for this query
         self.vote_calls = []
+        self.vote_languages = []
 
-    def search_votes(self, query, k=5):
+    def search_votes(self, query, k=5, language=None):
         self.vote_calls.append(query)
+        self.vote_languages.append(language)
         if self.error or (self.error_for is not None and query.strip() == self.error_for):
             raise self.error or RuntimeError('Vorlagensuche kaputt')
         return list(self.candidates_by_query.get(query.strip(), self.candidates))
@@ -929,6 +931,13 @@ class GraphTests(unittest.TestCase):
                 self.assertEqual(engine.verify_calls, [])
                 self.assertEqual(result.steps, 0)
                 self.assertEqual([e.node for e in result.events], ['finish'])
+
+    def test_vote_search_runs_in_the_claims_language(self):
+        for claim, language in ((CLAIM, 'de'), (FRENCH_CLAIM, 'fr')):
+            with self.subTest(claim_language=language):
+                result, engine, index = check(PresetDecider(search_votes()), claim=claim, claim_language=language)
+                self.assertTrue(index.vote_languages)
+                self.assertEqual(set(index.vote_languages), {language})
 
     def test_claim_length_validated(self):
         for claim in ('', '   ', 'x' * (settings.MAX_CLAIM_CHARS + 1)):

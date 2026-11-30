@@ -249,6 +249,7 @@ class AgentTools:
         self.backend = backend
         self.booklets_dir = Path(booklets_dir)
         self.fixed_vote_id = fixed_vote_id
+        self.language: Optional[str] = None  # the claim's language, set by graph.prepare: votes are searched in it
         self._recent_ids: List[str] = []  # the votes of the latest suche_vorlagen
         self._assessments: Dict[str, guard.Assessment] = {}  # claim_assessment cache, keyed by the search text
         self._pool: Dict[str, List[Dict[str, Any]]] = {}
@@ -279,10 +280,11 @@ class AgentTools:
         """The guard's assessment of the vote ranking for the claim's own wording. The search runs once per
         instance and query; a failure of the backend is passed on and not cached."""
         query = claim[:MAX_QUERY_CHARS].strip()
-        if query not in self._assessments:
-            self._assessments[query] = guard.assess(self.backend.search_votes(query, k=VOTE_CANDIDATES),
-                                                    self._thresholds())
-        return self._assessments[query]
+        key = f"{self.language}:{query}"
+        if key not in self._assessments:
+            self._assessments[key] = guard.assess(
+                self.backend.search_votes(query, k=VOTE_CANDIDATES, language=self.language), self._thresholds())
+        return self._assessments[key]
 
     def check_vote_id(self, vote_id: str) -> VoteRef:
         """The vote of this id; ValueError that names the valid ids otherwise."""
@@ -360,7 +362,7 @@ class AgentTools:
         return Observation(tool, f"Fehler: {message}", {"error_kind": ERROR_INVALID_ARGS}, message)
 
     def _search_votes(self, args: dict, claim: Optional[str], research: bool) -> Observation:
-        candidates = self.backend.search_votes(args["anfrage"], k=VOTE_CANDIDATES)
+        candidates = self.backend.search_votes(args["anfrage"], k=VOTE_CANDIDATES, language=self.language)
         self._recent_ids = [c.vote.vote_id for c in candidates]
         # The guard acts on the claim's own wording, so the hint states that assessment, not the query's: otherwise the
         # model asks back on a "mehrdeutig" that only its own query produced.

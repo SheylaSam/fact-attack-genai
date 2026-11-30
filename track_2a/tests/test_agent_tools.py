@@ -58,7 +58,7 @@ class FakeIndex:
         self.error = error
         self.vote_calls, self.passage_calls = [], []
 
-    def search_votes(self, query, k=5):
+    def search_votes(self, query, k=5, language=None):
         self.vote_calls.append((query, k))
         if self.error:
             raise self.error
@@ -128,7 +128,7 @@ class SearchToolTests(unittest.TestCase):
     def test_suche_vorlagen_with_the_claim_states_the_assessment_of_the_claim(self):
         claim_ranking = [candidate(V3, 0.9, 12), candidate(V1, 0.7, 12)]
         index = FakeIndex()
-        index.search_votes = lambda query, k=5: ([candidate(V1), candidate(V2, 0.868, 7, 4)] if query == 'Untermiete'
+        index.search_votes = lambda query, k=5, language=None: ([candidate(V1), candidate(V2, 0.868, 7, 4)] if query == 'Untermiete'
                                                   else claim_ranking)
         tools, _, _ = make_tools(index)
         obs = tools.run('suche_vorlagen', {'anfrage': 'Untermiete'}, claim=CLAIM)
