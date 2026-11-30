@@ -1,34 +1,52 @@
-# Embedding-Training auf CSCS
+# Embedding-Training auf CSCS (Clariden, Projekt g234)
 
 Ein Job trainiert ein Embedding-Modell auf den OST-Tripeln und misst Basismodell und trainiertes Modell mit dem
 Benchmark der Vorlagensuche (DE/FR/IT, OST-Testdaten und Holdout, die das Training nie sieht).
 
-## Vorbereitung (lokal)
+## 1. Lokal: Trainingsdaten bauen (einmal)
 
-1. Trainingsdaten bauen (braucht die e5-Indizes, siehe `scripts/benchmark_vote_search.py`):
-   `../.venv312/bin/python scripts/build_embedding_trainset.py`
-2. Repo auf CSCS kopieren, inklusive der git-ignorierten Daten:
-   `rsync -av --exclude .venv* --exclude .rag-index ./ <login>:<pfad>/track_2a/`
-   Nötig sind `data/embedding_train/`, `data/hf/train.parquet`, `data/booklets/` und `data/booklet_catalog.json`.
+    cd track_2a
+    ../.venv312/bin/python scripts/build_embedding_trainset.py
 
-## In `cscs/train_embedding.sbatch` eintragen
+## 2. Repo auf Clariden kopieren (auf Scratch, nicht ins Home)
 
-- `--account`: euer CSCS-Projekt
-- `--partition`: die GPU-Partition (z. B. `normal`)
-- `--environment`: eine EDF-Datei mit einem PyTorch-Container (Python 3.12, CUDA)
+    rsync -av --exclude '.venv*' --exclude .rag-index --exclude runs ./ clariden:/iopsstor/scratch/cscs/jjukic/fact-attack/track_2a/
 
-## Starten
+Mitkommen müssen die git-ignorierten Daten `data/embedding_train/` und `data/hf/train.parquet`, dazu `data/booklets/`
+und `data/booklet_catalog.json`. Der Befehl oben kopiert alles ausser Umgebungen und Indizes.
 
-    cd <pfad>/track_2a
-    sbatch cscs/train_embedding.sbatch                                   # bge-m3
-    BASE=intfloat/multilingual-e5-base sbatch cscs/train_embedding.sbatch
+## 3. Auf Clariden einrichten (einmal)
 
-Ergebnisse: `runs/<name>/training_report.json`, das Modell in `runs/<name>/final`, die Benchmarks in
-`results/genai/vote_search_benchmark/`. Diese drei zurückkopieren.
+    ssh -A clariden
+    scontrol show partitions                 # GPU-Partition prüfen; die Jobdatei nimmt "normal"
+    mkdir -p ~/.edf
+    cp /iopsstor/scratch/cscs/jjukic/fact-attack/track_2a/cscs/fact-attack.toml ~/.edf/
 
-## Hochladen auf Hugging Face
+## 4. Job starten
 
-Erst nach dem Benchmark und nur wenn das trainierte Modell besser ist:
+    cd /iopsstor/scratch/cscs/jjukic/fact-attack/track_2a
+    sbatch cscs/train_embedding.sbatch                                     # bge-m3
+    squeue -u jjukic                                                       # Status
+    tail -f logs/fa-embedding-<jobid>.out                                  # Log
+
+Ein zweites Modell zum Vergleich: `BASE=intfloat/multilingual-e5-base sbatch cscs/train_embedding.sbatch`
+
+## 5. Ergebnisse zurückholen
+
+    rsync -av clariden:/iopsstor/scratch/cscs/jjukic/fact-attack/track_2a/results/genai/vote_search_benchmark/ results/genai/vote_search_benchmark/
+    rsync -av --include '*/' --include 'training_report.json' --exclude '*' \
+      clariden:/iopsstor/scratch/cscs/jjukic/fact-attack/track_2a/runs/ runs/
+
+Das trainierte Modell bleibt in `runs/<name>/final` auf Clariden.
+
+## 6. Hochladen auf Hugging Face (erst nach dem Benchmark, nur wenn besser)
 
     HF_TOKEN=... .venv-cscs/bin/python -c "from sentence_transformers import SentenceTransformer as S; \
       print(S('runs/<name>/final').push_to_hub('<org>/<name>', private=True))"
+
+## Wenn etwas scheitert
+
+- `--environment` nicht gefunden: liegt `~/.edf/fact-attack.toml`?
+- Image-Tag existiert nicht: in `fact-attack.toml` einen aktuellen Tag von `nvcr.io/nvidia/pytorch` eintragen.
+- `pip install` scheitert an torch: Das Image bringt torch mit; die Umgebung nutzt es (`--system-site-packages`).
+  Schick mir die letzten 30 Zeilen des Logs.
