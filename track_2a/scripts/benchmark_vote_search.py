@@ -130,16 +130,26 @@ def summarize(cases: List[dict], mode: str) -> Dict[str, dict]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--encoder", default="intfloat/multilingual-e5-small")
+    parser.add_argument("--lexical", action="store_true",
+                        help="Stichwortindex (BM25) des Agenten statt eines Embedding-Modells")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    from src.vector_rag import E5Encoder
     started = time.time()
-    encoder = E5Encoder(model_name=args.encoder)
     catalog = load_catalog(config.DATA_DIR / "booklet_catalog.json")
     indexes = {}
+    if args.lexical:
+        from src.agent.lexical_index import LexicalSourceIndex
+        identity = {"index": "lexical (BM25)"}
+    else:
+        from src.vector_rag import E5Encoder
+        encoder = E5Encoder(model_name=args.encoder)
+        identity = dict(encoder.identity)
     for language in LANGUAGES:
-        indexes[language] = SourceIndex(catalog, config.BOOKLETS_DIR, encoder=encoder, index_dir=settings.INDEX_DIR,
-                                        languages=(language,))
+        if args.lexical:
+            indexes[language] = LexicalSourceIndex(catalog, config.BOOKLETS_DIR, languages=(language,))
+        else:
+            indexes[language] = SourceIndex(catalog, config.BOOKLETS_DIR, encoder=encoder,
+                                            index_dir=settings.INDEX_DIR, languages=(language,))
         print(f"Index {language}: {len(indexes[language].votes)} Vorlagen, {round(time.time() - started)} s",
               flush=True)
     try:
@@ -150,12 +160,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                               "all": ranked_keys(indexes, LANGUAGES, case["claim"])}
     finally:
         for index in indexes.values():
-            index.close()
-    report = {"date": date.today().isoformat(), "encoder": dict(encoder.identity),
+            getattr(index, "close", lambda: None)()
+    report = {"date": date.today().isoformat(), "encoder": identity,
               "seconds": round(time.time() - started),
               "summary": {mode: summarize(cases, mode) for mode in MODES},
               "cases": [{k: v for k, v in c.items() if k != "claim"} for c in cases]}
-    slug = re.sub(r"[^A-Za-z0-9.-]+", "_", args.encoder)
+    slug = "lexical_bm25" if args.lexical else re.sub(r"[^A-Za-z0-9.-]+", "_", args.encoder)
     output = args.output or RESULTS_DIR / f"{slug}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

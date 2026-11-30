@@ -239,6 +239,8 @@ track_2a/
 | [AGENT_STUFE4.md](docs/genai/AGENT_STUFE4.md) | Stufe 4: Rückfrage als Knopf, Live-Schritte, Starten und Testen |
 | [EVALUATION_AGENT.md](docs/genai/EVALUATION_AGENT.md) | Stufe 5: Evaluation B0 / B1 / B2, Fehleranalyse, Safeguarding |
 | [ERGEBNISSE_NLI42.md](docs/genai/ERGEBNISSE_NLI42.md) | Vektorsuche als Ersatz der bestehenden Suche |
+| [ERGEBNISSE_QUELLENSUCHE_MEHRSPRACHIG.md](docs/genai/ERGEBNISSE_QUELLENSUCHE_MEHRSPRACHIG.md) | Quellensuche in DE/FR/IT, trainiertes Embedding-Modell, Vergleich mit BM25 |
+| [ERGEBNISSE_WAECHTER_KALIBRIERUNG.md](docs/genai/ERGEBNISSE_WAECHTER_KALIBRIERUNG.md) | Wächter-Schwellen auf mehr Daten |
 | [UI_UND_PYTHON312.md](docs/genai/UI_UND_PYTHON312.md) | Python-3.12-Umgebung und Oberfläche |
 | [START_VECTOR_RAG.md](docs/genai/START_VECTOR_RAG.md) | optionaler Vektor-RAG-Prototyp |
 | [frontend/README.md](frontend/README.md) | React-Oberfläche: Start und Funktionen |
