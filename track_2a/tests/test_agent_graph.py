@@ -94,9 +94,11 @@ class FakeIndex:
         self.error = error
         self.error_for = error_for  # fail only for this query
         self.vote_calls = []
+        self.vote_languages = []
 
-    def search_votes(self, query, k=5):
+    def search_votes(self, query, k=5, language=None):
         self.vote_calls.append(query)
+        self.vote_languages.append(language)
         if self.error or (self.error_for is not None and query.strip() == self.error_for):
             raise self.error or RuntimeError('Vorlagensuche kaputt')
         return list(self.candidates_by_query.get(query.strip(), self.candidates))
@@ -918,7 +920,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(engine.verify_calls[0]['claim_language'], 'fr')
 
     def test_non_german_claim_without_fixed_source_asks_for_source(self):
-        for language in ('fr', None):
+        for language in ('es', 'en'):  # outside settings.LANGUAGES (DE, FR, IT): searched nowhere
             with self.subTest(claim_language=language):
                 decider = PresetDecider()
                 result, engine, index = check(decider, claim=FRENCH_CLAIM, claim_language=language)
@@ -929,6 +931,13 @@ class GraphTests(unittest.TestCase):
                 self.assertEqual(engine.verify_calls, [])
                 self.assertEqual(result.steps, 0)
                 self.assertEqual([e.node for e in result.events], ['finish'])
+
+    def test_vote_search_runs_in_the_claims_language(self):
+        for claim, language in ((CLAIM, 'de'), (FRENCH_CLAIM, 'fr')):
+            with self.subTest(claim_language=language):
+                result, engine, index = check(PresetDecider(search_votes()), claim=claim, claim_language=language)
+                self.assertTrue(index.vote_languages)
+                self.assertEqual(set(index.vote_languages), {language})
 
     def test_claim_length_validated(self):
         for claim in ('', '   ', 'x' * (settings.MAX_CLAIM_CHARS + 1)):
@@ -1311,7 +1320,7 @@ class EvidenceSwitchTests(unittest.TestCase):
         self.assertTrue(AgentResult(outcome='gestuetzt').evidence_validated)
 
     def test_early_and_crash_results_carry_the_switch_too(self):
-        early, _, _ = check(PresetDecider(), claim=FRENCH_CLAIM, evidence_check=False)  # quelle_fehlt before any LLM
+        early, _, _ = check(PresetDecider(), claim=FRENCH_CLAIM, evidence_check=False, claim_language='es')  # quelle_fehlt before any LLM
         self.assertEqual((early.outcome, early.evidence_validated), ('quelle_fehlt', False))
         crash, _, _ = check(PresetDecider(RuntimeError('boom')), evidence_check=False)
         self.assertEqual((crash.outcome, crash.evidence_validated), ('technischer_fehler', False))
@@ -1487,7 +1496,7 @@ class InteractiveGraphTests(unittest.TestCase):
 
     def test_prepare_returns_the_early_results_run_check_gave_before(self):
         tools = AgentTools(LocalBackend(FakeIndex(), FakeEngine(), BOOKLETS), BOOKLETS)
-        foreign = prepare(FRENCH_CLAIM, tools, Tracer(), claim_language='fr')
+        foreign = prepare(FRENCH_CLAIM, tools, Tracer(), claim_language='es')
         self.assertEqual(foreign.outcome, 'quelle_fehlt')
         self.assertEqual([e.node for e in foreign.events], ['finish'])
         with patch.object(config, 'EVIDENCE_POLICY', 'legacy'):

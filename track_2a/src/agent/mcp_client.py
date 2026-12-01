@@ -255,8 +255,9 @@ class McpBackend:
     def tool_specs(self) -> List[dict]:
         return [model_spec(tool) for tool in self._tools.values()]
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]:
-        data = self._call("suche_vorlagen", {"anfrage": query})
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]:
+        # the language is injected here like the claim in proven_passages (INJECTED_ARGS)
+        data = self._call("suche_vorlagen", {"anfrage": query, **({"sprache": language} if language else {})})
         try:
             return [VoteCandidate(vote=self.votes[item["vote_id"]], score=item["score"], hits=item["hits"],
                                   best_page=item["best_page"], snippet=item["snippet"])

@@ -22,7 +22,7 @@ class E5Encoder:
         self.model = SentenceTransformer(self.model_name, revision=model_revision,
                                          trust_remote_code=False, device=os.getenv('RAG_DEVICE', 'cpu'))
         resolved = getattr(self.model[0].auto_model.config, '_commit_hash', None)
-        if not resolved:
+        if not resolved and not Path(self.model_name).is_dir():  # a local directory has no cache entry
             from huggingface_hub import try_to_load_from_cache
             cached = try_to_load_from_cache(self.model_name, 'config.json',
                                             revision=model_revision)

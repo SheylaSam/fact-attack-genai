@@ -36,3 +36,4 @@ results/*.raw.jsonl
 
 # Parsed booklet cache
 .cache/
+data/embedding_train/

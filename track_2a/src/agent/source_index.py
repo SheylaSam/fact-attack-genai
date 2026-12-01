@@ -65,6 +65,25 @@ def _booklet_votes(source_id: str, entry: dict, paragraphs: list, parts: Optiona
     return refs
 
 
+def vote_key(vote_id: str) -> str:
+    """The vote across booklet languages: '2024-11-24_fr#3' -> '2024-11-24#3' (the same order and pages in DE, FR, IT)."""
+    source, k = vote_id.split("#")
+    return f"{source.rsplit('_', 1)[0]}#{k}"
+
+
+def merge_languages(ranked: List[Tuple[str, dict]]) -> List[Tuple[str, dict]]:
+    """`ranked` (vote_id, found) pairs, best first. One entry per vote key: the same vote in several booklet languages
+    keeps its best entry and sums the hits. Without several languages in the index nothing changes."""
+    merged: Dict[str, Tuple[str, dict]] = {}
+    for vote_id, found in ranked:
+        key = vote_key(vote_id)
+        if key in merged:
+            merged[key][1]["hits"] += found["hits"]
+        else:
+            merged[key] = (vote_id, found)
+    return list(merged.values())
+
+
 def _snippet(text: str) -> str:
     return " ".join(text.split())[:SNIPPET_CHARS]
 
@@ -205,8 +224,9 @@ class SourceIndex:
             self.client.upsert(COLLECTION, points=points, wait=True)
         self._has_chunks = point_id > 0
 
-    def _search(self, query: str, limit: int, vote_id: Optional[str] = None):
-        """Hits best first (ties: first indexed first); the cosine score is `hit.score`."""
+    def _search(self, query: str, limit: int, vote_id: Optional[str] = None, language: Optional[str] = None):
+        """Hits best first (ties: first indexed first); the cosine score is `hit.score`. With `language` only the
+        chunks of that language's booklets."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Query must be non-empty text")
         if limit <= 0:
@@ -216,24 +236,33 @@ class SourceIndex:
         vectors = self.encoder.encode([query], query=True)
         VectorRetriever._validate_vectors(vectors, 1)
         models = self._models
-        only_vote = None if vote_id is None else models.Filter(must=[
-            models.FieldCondition(key="vote_id", match=models.MatchValue(value=vote_id))])
+        conditions = []
+        if vote_id is not None:
+            conditions.append(models.FieldCondition(key="vote_id", match=models.MatchValue(value=vote_id)))
+        if language is not None:
+            sources = sorted({v.source_id for v in self.votes.values() if v.language == language})
+            if not sources:
+                return []
+            conditions.append(models.FieldCondition(key="source_id", match=models.MatchAny(any=sources)))
+        only_vote = models.Filter(must=conditions) if conditions else None
         hits = self.client.query_points(COLLECTION, query=vectors[0], query_filter=only_vote, limit=limit,
                                         with_payload=True).points
         return sorted(hits, key=lambda hit: (-float(hit.score), int(hit.id)))
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]:
-        """The top-50 chunks of the query, aggregated per vote: score = best chunk, hits = chunk count."""
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]:
+        """The top-50 chunks of the query, aggregated per vote: score = best chunk, hits = chunk count. With `language`
+        only the booklets in that language (the claim's language)."""
         if k <= 0:
             raise ValueError("k must be positive")
         best: Dict[str, dict] = {}
-        for hit in self._search(query, TOP_CHUNKS):
+        for hit in self._search(query, TOP_CHUNKS, language=language):
             vote_id = hit.payload["vote_id"]
             if vote_id in best:
                 best[vote_id]["hits"] += 1
             else:  # hits come best first: the first chunk of a vote is its best
                 best[vote_id] = {"score": float(hit.score), "hits": 1, "payload": hit.payload}
         ranked = sorted(best.items(), key=lambda item: (-item[1]["score"], -item[1]["hits"], item[0]))
+        ranked = merge_languages(ranked)
         return [VoteCandidate(vote=self.votes[vote_id], score=found["score"], hits=found["hits"],
                               best_page=int(found["payload"]["page_number"]),
                               snippet=_snippet(found["payload"]["text"]))

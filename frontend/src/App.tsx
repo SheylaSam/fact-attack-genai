@@ -34,6 +34,8 @@ import {
 } from "lucide-react";
 import { api, date, download, report } from "./api";
 import {
+  type ClaimLanguage,
+  detectLanguage,
   evidenceStance,
   readableReasoning,
   resultView,
@@ -665,7 +667,9 @@ export default function App() {
     () => sessionStorage.getItem("fact-attack-draft") ?? "",
   );
   const [sourceId, setSourceId] = useState("");
-  const [language, setLanguage] = useState("de");
+  const [language, setLanguage] = useState<ClaimLanguage>("de");
+  // false: the language follows the text (detectLanguage); true: the person set it and it stays as set
+  const [languageManual, setLanguageManual] = useState(false);
   const [mode, setMode] = useState<Mode>("live");
   const [maxRequests, setMaxRequests] = useState(12);
   const [error, setError] = useState("");
@@ -802,6 +806,17 @@ export default function App() {
     };
   }, [runningKey, updateJob]);
 
+  useEffect(() => {
+    if (!claim.trim()) {
+      setLanguageManual(false);
+      return;
+    }
+    if (!languageManual) {
+      const detected = detectLanguage(claim);
+      if (detected) setLanguage(detected);
+    }
+  }, [claim, languageManual]);
+
   function fresh() {
     setSelectedId(null);
     setPage("workspace");
@@ -925,7 +940,8 @@ export default function App() {
   function retry(job: Job) {
     setClaim(job.claim);
     setSourceId(job.source_id ?? "");
-    setLanguage(job.language);
+    setLanguage(job.language as ClaimLanguage);
+    setLanguageManual(true); // the check ran in this language: keep it
     setMode(job.mode);
     setSelectedId(null);
     textarea.current?.focus();
@@ -1396,6 +1412,30 @@ export default function App() {
                       </button>
                     </div>
                   </div>
+                  <div className="claim-language">
+                    <label htmlFor="claim-language">
+                      Sprache der Behauptung
+                    </label>
+                    <select
+                      id="claim-language"
+                      value={language}
+                      onChange={(e) => {
+                        setLanguage(e.target.value as ClaimLanguage);
+                        setLanguageManual(true);
+                      }}
+                    >
+                      <option value="de">Deutsch</option>
+                      <option value="fr">Français</option>
+                      <option value="it">Italiano</option>
+                    </select>
+                    <span className="claim-language-note" aria-live="polite">
+                      {languageManual
+                        ? "von dir festgelegt"
+                        : claim.trim() && detectLanguage(claim)
+                          ? "automatisch erkannt"
+                          : "wird beim Tippen erkannt"}
+                    </span>
+                  </div>
                   <textarea
                     ref={textarea}
                     aria-label="Behauptung eingeben"
@@ -1456,16 +1496,6 @@ export default function App() {
                         )}
                         <span>PDF</span>
                       </button>
-                      <span className="toolbar-divider" />
-                      <select
-                        aria-label="Sprache der Behauptung"
-                        value={language}
-                        onChange={(e) => setLanguage(e.target.value)}
-                      >
-                        <option value="de">Deutsch</option>
-                        <option value="fr">Français</option>
-                        <option value="it">Italiano</option>
-                      </select>
                       <details className="budget-options">
                         <summary title="Anfragelimit einstellen">
                           <Zap size={13} />

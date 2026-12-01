@@ -216,7 +216,7 @@ class AgentSessionTests(unittest.TestCase):
 
     def test_early_results_come_back_as_results(self):
         session, _, engine = make_session()
-        result = session.start(FRENCH_CLAIM)
+        result = session.start(FRENCH_CLAIM, claim_language='es')
         self.assertIsInstance(result, AgentResult)
         self.assertEqual(result.outcome, 'quelle_fehlt')
         self.assertEqual([e.node for e in result.events], ['finish'])

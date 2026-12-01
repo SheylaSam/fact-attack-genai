@@ -1,0 +1,6 @@
+# Fine-tuning of the agent's embedding model (scripts/train_embedding.py) and the vote search benchmark on CSCS.
+# torch comes from the GPU container; these versions ran the local smoke test on 30.11.2026.
+sentence-transformers==6.2.0
+transformers==5.22.1
+datasets==5.2.0
+accelerate==1.16.0

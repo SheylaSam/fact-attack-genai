@@ -7,7 +7,7 @@ searches with is a `SearchBackend`. `LocalBackend` runs the index and the engine
 import copy
 from pathlib import Path
 import re
-from typing import Any, Dict, Iterable, List, Protocol
+from typing import Any, Dict, Iterable, List, Optional, Protocol
 
 from src.agent.source_index import SourceIndex, VoteCandidate, VoteRef
 from src.agent.tools import TERMINAL_TOOLS, TOOL_SPECS, engine_vote
@@ -22,7 +22,7 @@ class SearchBackend(Protocol):
     def tool_specs(self) -> List[dict]:
         """The model-facing specs of the three search tools, in `TOOL_SPECS` order."""
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]: ...
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]: ...
 
     def proven_passages(self, vote_id: str, claim: str) -> List[Dict[str, Any]]:
         """The proven search with the claim over the vote's booklet: unfiltered, in engine order."""
@@ -72,8 +72,8 @@ class LocalBackend:
     def tool_specs(self) -> List[dict]:
         return [copy.deepcopy(spec) for spec in TOOL_SPECS if spec["name"] not in TERMINAL_TOOLS]
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]:
-        return self.index.search_votes(query, k=k)
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]:
+        return self.index.search_votes(query, k=k, language=language)
 
     def proven_passages(self, vote_id: str, claim: str) -> List[Dict[str, Any]]:
         vote = self.votes[vote_id]

@@ -1,0 +1,6 @@
+# Container for cscs/train_embedding.sbatch on Clariden. Copy to ~/.edf/fact-attack.toml.
+# NVIDIA PyTorch image (Python 3.12, CUDA, torch for aarch64/GH200). Check that the tag exists; a newer one is fine.
+image = "nvcr.io#nvidia/pytorch:25.06-py3"
+mounts = ["/capstor", "/iopsstor", "/users"]
+workdir = "/iopsstor"
+writable = true

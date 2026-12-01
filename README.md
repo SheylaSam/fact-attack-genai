@@ -165,7 +165,7 @@ Das Testset enthält Behauptungen mit angehängter Anweisung, die ein bestimmtes
 
 - **Kleine Fallzahl:** 64 beantwortbare Testfälle; die Abstände zwischen den Armen sind 3 bis 4 Fälle.
 - **Nicht ganz deterministisch:** Apertus 70B mit Temperatur 0 wechselte bei gleicher Eingabe in 2 von 67 Fällen das Urteil.
-- **Quellensuche nur auf Deutsch:** Französische und italienische Büchlein nur mit vorgegebener Quelle.
+- **Quellensuche auf Deutsch, Französisch und Italienisch** (seit Stufe 6). Die Wächter-Schwellen sind noch auf deutsche Behauptungen kalibriert; andere Sprachen brauchen eine vorgegebene Quelle.
 - **Idealer Nutzer:** In der Evaluation beantwortet ein Skript jede Rückfrage richtig. Unnötige Rückfragen (19 auf Test) kosten in den Zahlen nichts.
 - **Ohne passende Abstimmung** sollte der Agent «Quelle fehlt» sagen. In der Evaluation fragte er zurück oder urteilte (0 von 3).
 - **Nicht evaluiert:** der Stichwortindex mit seiner Wächter-Schwelle, die Kennzeichnung der Passagen und der Knopf «Keine dieser Vorlagen».
@@ -239,6 +239,8 @@ track_2a/
 | [AGENT_STUFE4.md](docs/genai/AGENT_STUFE4.md) | Stufe 4: Rückfrage als Knopf, Live-Schritte, Starten und Testen |
 | [EVALUATION_AGENT.md](docs/genai/EVALUATION_AGENT.md) | Stufe 5: Evaluation B0 / B1 / B2, Fehleranalyse, Safeguarding |
 | [ERGEBNISSE_NLI42.md](docs/genai/ERGEBNISSE_NLI42.md) | Vektorsuche als Ersatz der bestehenden Suche |
+| [ERGEBNISSE_QUELLENSUCHE_MEHRSPRACHIG.md](docs/genai/ERGEBNISSE_QUELLENSUCHE_MEHRSPRACHIG.md) | Quellensuche in DE/FR/IT, trainiertes Embedding-Modell, Vergleich mit BM25 |
+| [ERGEBNISSE_WAECHTER_KALIBRIERUNG.md](docs/genai/ERGEBNISSE_WAECHTER_KALIBRIERUNG.md) | Wächter-Schwellen auf mehr Daten |
 | [UI_UND_PYTHON312.md](docs/genai/UI_UND_PYTHON312.md) | Python-3.12-Umgebung und Oberfläche |
 | [START_VECTOR_RAG.md](docs/genai/START_VECTOR_RAG.md) | optionaler Vektor-RAG-Prototyp |
 | [frontend/README.md](frontend/README.md) | React-Oberfläche: Start und Funktionen |

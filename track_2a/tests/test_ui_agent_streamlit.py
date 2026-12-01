@@ -258,22 +258,31 @@ def test_changing_the_ui_language_keeps_the_open_question_and_translates_the_but
         assert not app.exception and has_verdict(app)
 
 
-def test_french_claim_without_source_asks_to_pick_the_source():
+def test_claim_in_an_unsearched_language_asks_to_pick_the_source():
+    fakes = clear_fakes()
+    with patch.object(settings, 'LANGUAGES', ('de',)):  # a claim language the search does not cover
+        with agent_app(fakes) as app:
+            check(app, FRENCH_CLAIM)
+            assert any('Für diese Sprache gibt es die Suche' in item.value for item in app.warning)
+            assert not has_verdict(app) and 'last_check' not in app.session_state
+            assert fakes.index.vote_calls == [] and fakes.engine.verify_calls == []
+
+
+def test_french_claim_without_source_is_searched():
     fakes = clear_fakes()
     with agent_app(fakes) as app:
         check(app, FRENCH_CLAIM)
-        assert any('nur für deutsche Behauptungen' in item.value for item in app.warning)
-        assert not has_verdict(app) and 'last_check' not in app.session_state
-        assert fakes.index.vote_calls == [] and fakes.engine.verify_calls == []
+        assert not any('Für diese Sprache gibt es die Suche' in item.value for item in app.warning)
+        assert fakes.index.vote_calls  # the vote search ran on the French claim
 
 
 MORE = 'Weitere Möglichkeiten'
 MORE_TABS = ['Quelle selbst wählen', 'Beispiel auswählen', 'Eigenes PDF & Suche', 'Mehrere Aussagen',
-             'Sprache der Behauptung']
+                 'Sprache der Behauptung']
 OLD_EXPANDERS = ('Keine eigene Behauptung? Beispiel auswählen', 'Quelle selbst wählen', 'Sprache der Behauptung',
-                 'Weitere Optionen: Suche & eigenes PDF', 'Mehrere Aussagen aus einem Text prüfen')
+                     'Weitere Optionen: Suche & eigenes PDF', 'Mehrere Aussagen aus einem Text prüfen')
 LOCK_HINT = ('Behauptung und Textstellen gehen an Apertus (CSCS). Kein allgemeiner Wahrheitscheck, keine '
-             'Abstimmungsempfehlung.')
+                 'Abstimmungsempfehlung.')
 
 
 def outside_expanders(node, inside=False):
@@ -331,12 +340,13 @@ def test_the_empty_result_in_agent_mode_does_not_ask_to_choose_a_source():
 
 def test_more_options_opens_itself_when_the_source_must_be_picked():
     fakes = clear_fakes()
-    with agent_app(fakes) as app:
-        assert not more_options(app).proto.expanded
-        check(app, FRENCH_CLAIM)
-        assert any('nur für deutsche Behauptungen' in item.value for item in app.warning)
-        assert more_options(app).proto.expanded  # in the same click, not only after the next rerun
-        assert more_options(app).tabs[0].label == 'Quelle selbst wählen'  # the first tab is the source
+    with patch.object(settings, 'LANGUAGES', ('de',)):  # a claim language the search does not cover
+        with agent_app(fakes) as app:
+            assert not more_options(app).proto.expanded
+            check(app, FRENCH_CLAIM)
+            assert any('Für diese Sprache gibt es die Suche' in item.value for item in app.warning)
+            assert more_options(app).proto.expanded  # in the same click, not only after the next rerun
+            assert more_options(app).tabs[0].label == 'Quelle selbst wählen'  # the first tab is the source
 
 
 def pick_source(app, vote_title=V1.title):
@@ -980,18 +990,19 @@ def test_multi_check_in_agent_mode_needs_a_given_source():
 def test_the_request_to_pick_the_source_ticks_the_box_so_a_chosen_booklet_runs():
     """I4: after «Quelle selbst wählen» the box is already ticked; picking a booklet and clicking runs the check."""
     fakes = Fakes([search_passages(V1), act('pruefen', vorlage_id=V1.vote_id)], index=FakeIndex(CLOSE))
-    with agent_app(fakes) as app:
-        check(app, FRENCH_CLAIM)
-        assert any('nur für deutsche Behauptungen' in item.value for item in app.warning)
-        assert app.checkbox(key='agent_own_source').value
-        assert more_options(app).proto.expanded
-        app.selectbox(key='ballot').set_value('24. November 2024').run()
-        app.radio(key='booklet_lang').set_value('DE').run()
-        app.selectbox(key='vote').set_value(V1.title).run()
-        verify(app)
-        assert fakes.sessions[-1][0] == V1.vote_id and len(fakes.sessions) == 2
-        assert not any('nur für deutsche Behauptungen' in item.value for item in app.warning)
-        assert has_verdict(app)
+    with patch.object(settings, 'LANGUAGES', ('de',)):  # a claim language the search does not cover
+        with agent_app(fakes) as app:
+            check(app, FRENCH_CLAIM)
+            assert any('Für diese Sprache gibt es die Suche' in item.value for item in app.warning)
+            assert app.checkbox(key='agent_own_source').value
+            assert more_options(app).proto.expanded
+            app.selectbox(key='ballot').set_value('24. November 2024').run()
+            app.radio(key='booklet_lang').set_value('DE').run()
+            app.selectbox(key='vote').set_value(V1.title).run()
+            verify(app)
+            assert fakes.sessions[-1][0] == V1.vote_id and len(fakes.sessions) == 2
+            assert not any('Für diese Sprache gibt es die Suche' in item.value for item in app.warning)
+            assert has_verdict(app)
 
 
 def test_run_texts_in_error_boxes_are_not_rendered_as_markdown():

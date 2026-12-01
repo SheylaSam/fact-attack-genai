@@ -42,7 +42,7 @@ class FakeIndex:
         self.votes = {vote.vote_id: vote for vote in (V1, V2)}
         self.empty = empty
 
-    def search_votes(self, query, k=5):
+    def search_votes(self, query, k=5, language=None):
         _die_on_cue(query)
         return [] if self.empty else list(CANDIDATES)
 

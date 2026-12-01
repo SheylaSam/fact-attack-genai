@@ -1,0 +1,86 @@
+{
+ "base": "BAAI/bge-m3",
+ "train_rows": 1518,
+ "validation_rows": 306,
+ "epochs": 3.0,
+ "batch_size": 128,
+ "lr": 2e-05,
+ "cached": true,
+ "max_seq_length": 512,
+ "seconds": 133,
+ "validation_before": {
+  "validation_cosine_accuracy": 0.6372548937797546
+ },
+ "validation_after": {
+  "validation_cosine_accuracy": 0.8006535768508911
+ },
+ "data_manifest": {
+  "source": "OSTswiss/MNLIoverSwissVotingBooklets",
+  "labels": [
+   0,
+   2
+  ],
+  "min_cover": 0.5,
+  "train_dates": [
+   "2020-02-09",
+   "2020-09-27",
+   "2020-11-29",
+   "2021-03-07",
+   "2021-11-28",
+   "2022-02-13",
+   "2022-05-15",
+   "2023-06-18",
+   "2024-03-03",
+   "2024-11-24",
+   "2025-02-09",
+   "2025-09-28",
+   "2025-11-30"
+  ],
+  "validation_dates": [
+   "2026-03-08",
+   "2026-06-14"
+  ],
+  "excluded_dates": {
+   "ost_test": [
+    "2021-06-13",
+    "2021-09-26",
+    "2022-09-25",
+    "2024-06-09",
+    "2024-09-22"
+   ],
+   "holdout": "2026-09-27"
+  },
+  "encoder_for_mining": {
+   "model": "intfloat/multilingual-e5-small",
+   "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+   "sentence_transformers": "6.2.0",
+   "torch": "2.15.0",
+   "transformers": "5.22.1",
+   "tokenizers": "0.23.3",
+   "prefixes": [
+    "query: ",
+    "passage: "
+   ],
+   "normalized": true,
+   "chunk_tokens": 384,
+   "overlap": 64
+  },
+  "skipped": {
+   "no_vote": 0,
+   "no_positive": 99,
+   "generic": 19
+  },
+  "files": {
+   "train.jsonl": {
+    "rows": 1518,
+    "claims": 506,
+    "sha256": "93078a595c69e6f430a8b59f959fec46063991aca19a5d5e7562704a92e3e58f"
+   },
+   "validation.jsonl": {
+    "rows": 306,
+    "claims": 102,
+    "sha256": "111d40d46e3714884f3b4455ae4420037575d51450780a8de02d010bdb4c97e4"
+   }
+  }
+ }
+}

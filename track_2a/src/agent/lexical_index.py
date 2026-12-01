@@ -16,15 +16,17 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src.agent import settings
 from src.agent.guard import Thresholds
-from src.agent.source_index import SNIPPET_CHARS, TOP_CHUNKS, VoteCandidate, VoteRef, _booklet_votes
+from src.agent.source_index import SNIPPET_CHARS, TOP_CHUNKS, VoteCandidate, VoteRef, _booklet_votes, merge_languages
 from src.booklet_catalog import available_sources
 from src.text_utils import split_passages
 
 # The guard's thresholds for this index (the settings' values are calibrated on cosine scores, where a gap of 0.01 is
 # a near tie; on these scores the same vote in two booklets, e.g. the E-ID law of 2021 and 2025, lies 0.04 apart).
-# A vote is "close" within 0.25 of rank 1 and with at least 40 % of its hits: then the agent asks which one is meant.
-# A stray vote with a few chunk hits (CO2 law for an E-ID claim: 3 of 11 hits) is not offered.
-GUARD_THRESHOLDS = Thresholds(score_margin=0.25, min_hits_ratio=0.4, none_below=None)
+# A vote is "close" within 0.3 of rank 1 and with at least 20 % of its hits: then the agent asks which one is meant.
+# Calibrated for claims in DE, FR and IT (scripts/calibrate_guard_multilingual.py, 30.11.2026; check part, 315 claims
+# with a known vote): verdicts on a wrong vote 14 -> 4, questions 36 % -> 43 %, compared with the earlier 0.25 / 0.4.
+# The team wants the agent to ask rather than guess; the hits ratio still keeps most stray votes out of the options.
+GUARD_THRESHOLDS = Thresholds(score_margin=0.3, min_hits_ratio=0.2, none_below=None)
 STEM_CHARS = 6  # a cheap stemmer: "Zivildienstgesetzes" and "Zivildienstgesetz" share "zivild"
 _STOPWORDS = frozenset("""
 aber alle allem allen aller alles als also am an ander andere anderen auch auf aus bei beim bin bis bist da damit
@@ -133,7 +135,7 @@ class LexicalSourceIndex:
         hits.sort(key=lambda hit: (-hit[0], hit[1]))
         return hits[:limit]
 
-    def search_votes(self, query: str, k: int = 5) -> List[VoteCandidate]:
+    def search_votes(self, query: str, k: int = 5, language: Optional[str] = None) -> List[VoteCandidate]:
         """The top-50 chunks of the query, aggregated per vote; hits = chunk count.
 
         score = 0.4 * the vote's share of the summed scores of all top chunks (its text matches the claim throughout)
@@ -144,7 +146,11 @@ class LexicalSourceIndex:
         if k <= 0:
             raise ValueError("k must be positive")
         best: Dict[str, dict] = {}
-        hits = self._search(query, TOP_CHUNKS)
+        if language is None:
+            hits = self._search(query, TOP_CHUNKS)
+        else:  # only the booklets in the claim's language: search wider, then keep that language's chunks
+            hits = [(score, i) for score, i in self._search(query, TOP_CHUNKS * len(settings.LANGUAGES))
+                    if self.votes[self._records[i]["vote_id"]].language == language][:TOP_CHUNKS]
         total = sum(score for score, _ in hits) or 1.0
         for score, i in hits:
             record = self._records[i]
@@ -162,6 +168,7 @@ class LexicalSourceIndex:
         for found in best.values():
             found["score"] /= top
         ranked = sorted(best.items(), key=lambda item: (-item[1]["score"], -item[1]["hits"], item[0]))
+        ranked = merge_languages(ranked)
         candidates = []
         for vote_id, found in ranked[:k]:
             record = found["record"] or next(r for r in self._records if r["vote_id"] == vote_id)

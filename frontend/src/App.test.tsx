@@ -226,6 +226,34 @@ describe("Agent workspace", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("sets the claim language from the text before the check and keeps a manual choice", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Lokal verbunden");
+    await user.click(screen.getByRole("button", { name: /^Demo$/ }));
+    const language = screen.getByLabelText(
+      "Sprache der Behauptung",
+    ) as HTMLSelectElement;
+    const claim = screen.getByLabelText("Behauptung eingeben");
+    await user.type(
+      claim,
+      "Le Conseil fédéral recommande de rejeter l’initiative.",
+    );
+    expect(language.value).toBe("fr");
+    expect(screen.getByText("automatisch erkannt")).toBeTruthy();
+    await user.selectOptions(language, "it");
+    await user.type(claim, " Der Bundesrat und die Kantone.");
+    expect(language.value).toBe("it"); // a manual choice is not overwritten by the detection
+    expect(screen.getByText("von dir festgelegt")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Behauptung prüfen" }));
+    const posts = fetcher.mock.calls.filter(
+      ([, options]) => options?.method === "POST",
+    );
+    expect(JSON.parse(posts[0][1]?.body as string)).toMatchObject({
+      language: "it",
+    });
+  });
+
   it("keeps a saved draft and never renders user text as HTML", async () => {
     sessionStorage.setItem("fact-attack-draft", "<img src=x onerror=alert(1)>");
     render(<App />);

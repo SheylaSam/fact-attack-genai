@@ -59,7 +59,7 @@ TEXT_STATEMENT = ("Die Behauptung verbindet mehrere Aussagen, die einzeln versch
 TITLE_WHOLE_BOOKLET = "Gesamtes Büchlein"  # = source_index.WHOLE_BOOKLET_TITLE, the title of a "#0" vote
 TITLE_UPLOAD = "Eigenes PDF"  # = uploads.UPLOAD_TITLE, the title of an own PDF's vote
 TITLE_PICK_SOURCE = "Quelle selbst wählen"
-TEXT_PICK_SOURCE = ("Die Suche über alle Vorlagen gibt es bisher nur für deutsche Behauptungen. Wähle die Quelle selbst; "
+TEXT_PICK_SOURCE = ("Für diese Sprache gibt es die Suche über alle Vorlagen nicht. Wähle die Quelle selbst; "
                     "mit gewählter Quelle wird die Behauptung in jeder Sprache geprüft.")
 TITLE_NO_SOURCE = "Keine passende Vorlage gefunden"
 TEXT_NO_SOURCE = "Zur Behauptung passt keine Vorlage. Wähle die Quelle selbst oder formuliere die Behauptung um."

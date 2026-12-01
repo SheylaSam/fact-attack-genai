@@ -104,7 +104,7 @@ class SourceIndexTests(unittest.TestCase):
 
     def build(self, sources=None, **kwargs):
         index = SourceIndex(CATALOG if sources is None else sources, self.booklets, encoder=kwargs.pop('encoder', Encoder()),
-                            layout=kwargs.pop('layout', self.layout), **kwargs)
+                            layout=kwargs.pop('layout', self.layout), languages=kwargs.pop('languages', ('de',)), **kwargs)
         self.indexes.append(index)
         self.addCleanup(index.close)
         return index
@@ -237,6 +237,14 @@ class SourceIndexTests(unittest.TestCase):
         both = self.build(languages=('de', 'fr'))
         self.assertIn('2024-11-24_fr#1', both.votes)
 
+    def test_language_limits_the_vote_search_to_its_booklets(self):
+        both = self.build(languages=('de', 'fr'))
+        for language in ('de', 'fr'):
+            found = both.search_votes('Untermiete Mietrecht', k=10, language=language)
+            self.assertTrue(found)
+            self.assertEqual({c.vote.language for c in found}, {language})
+        self.assertEqual(both.search_votes('Untermiete', k=5, language='it'), [])  # no Italian booklet indexed
+
     def test_persistent_index_is_reused(self):
         index_dir = self.root / 'index'
         first = self.build(index_dir=index_dir)
@@ -311,7 +319,7 @@ class SourceIndexTests(unittest.TestCase):
     def test_catalog_entry_without_hash_is_refused(self):
         catalog = {'2024-11-24_de.pdf': {k: v for k, v in CATALOG['2024-11-24_de.pdf'].items() if k != 'sha256'}}
         with self.assertRaisesRegex(ValueError, 'sha256'):
-            SourceIndex(catalog, self.booklets, encoder=Encoder(), layout=self.layout)
+            SourceIndex(catalog, self.booklets, encoder=Encoder(), layout=self.layout, languages=('de',))
 
     def test_default_layout_is_the_engines_booklet_layout(self):
         calls, engines = [], []
@@ -329,7 +337,7 @@ class SourceIndexTests(unittest.TestCase):
                 self.closed = True
 
         with patch('src.inference.ClaimVerificationEngine', FakeEngine):
-            index = SourceIndex(CATALOG, self.booklets, encoder=Encoder())
+            index = SourceIndex(CATALOG, self.booklets, encoder=Encoder(), languages=('de',))
         self.addCleanup(index.close)
         self.assertEqual(calls, [self.booklets / '2024-11-24_de.pdf', self.booklets / '2026-06-14_de.pdf'])
         self.assertEqual(len(engines), 1)

@@ -637,6 +637,31 @@ nav {
   color: var(--text);
   box-shadow: 0 1px 3px var(--shadow-color);
 }
+.claim-language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 20px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.claim-language label {
+  color: var(--text);
+  font-weight: 600;
+}
+.claim-language select {
+  font-size: 11px;
+  color: var(--text);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.claim-language select:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
 .composer textarea {
   color: var(--text);
   background: transparent;
@@ -707,12 +732,6 @@ nav {
   width: 1px;
   background: var(--border);
   margin: 0 3px;
-}
-.composer-bottom select {
-  font-size: 9px;
-  color: var(--muted);
-  max-width: 90px;
-  padding: 5px 1px;
 }
 .budget-options {
   position: relative;

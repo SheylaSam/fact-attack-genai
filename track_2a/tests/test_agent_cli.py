@@ -276,7 +276,7 @@ class FakeIndex:
         self.votes = {vote.vote_id: vote for vote in (V1, V2)}
         self.closed = False
 
-    def search_votes(self, query, k=5):  # two votes that are too close to call for the scripted policy
+    def search_votes(self, query, k=5, language=None):  # two votes that are too close to call for the scripted policy
         return [VoteCandidate(V1, 0.873, 10, 2, 'Textstelle 1'), VoteCandidate(V2, 0.866, 9, 4, 'Textstelle 2')]
 
     def search_passages(self, vote_id, query, k=8):
